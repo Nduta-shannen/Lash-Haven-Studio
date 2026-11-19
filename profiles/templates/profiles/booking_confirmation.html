@@ -1,0 +1,28 @@
+{% extends 'profiles/base.html' %}
+
+{% block title %}Appointment Request Received | Lash Haven Studio{% endblock %}
+{% block body_class %}booking-page{% endblock %}
+
+{% block content %}
+<section class="confirmation-panel">
+    <p class="eyebrow">REQUEST RECEIVED</p>
+    <h1>Your time is<br><em>being held.</em></h1>
+    <p class="confirmation-reference">Reference: {{ appointment.reference }}</p>
+    <dl class="confirmation-details">
+        <div><dt>Service</dt><dd>{{ service.name }}</dd></div>
+        <div><dt>Date</dt><dd>{{ appointment.starts_at|date:'l, j F Y' }}</dd></div>
+        <div><dt>Time</dt><dd>{{ appointment.starts_at|date:'g:i A' }}–{{ appointment.ends_at|date:'g:i A' }}</dd></div>
+        <div><dt>Total price</dt><dd>KES {{ appointment.service_price|floatformat:0 }}</dd></div>
+        <div><dt>Deposit amount</dt><dd>KES {{ appointment.deposit_amount|floatformat:0 }}</dd></div>
+        <div><dt>Remaining balance</dt><dd>KES {{ appointment.remaining_balance|floatformat:0 }}</dd></div>
+        <div><dt>Payment status</dt><dd>Not paid</dd></div>
+    </dl>
+    <p class="booking-disclaimer">This slot is temporarily held for 15 minutes. Start the sandbox M-Pesa prompt to pay the deposit.</p>
+    <form method="post" action="{% url 'start_mpesa_payment' appointment.payment_status_token %}">
+        {% csrf_token %}
+        <button class="button button-dark" type="submit">Pay KES {{ appointment.deposit_amount|floatformat:0 }} deposit <span aria-hidden="true">↗</span></button>
+    </form>
+    <p class="booking-disclaimer">Enter your M-Pesa PIN only on your phone. Never share it on this website.</p>
+    <a class="text-link" href="{% url 'payment_status' appointment.payment_status_token %}">Check payment status <span aria-hidden="true">↗</span></a>
+</section>
+{% endblock %}

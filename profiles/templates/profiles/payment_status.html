@@ -1,0 +1,64 @@
+{% extends 'profiles/base.html' %}
+
+{% block title %}Payment Status | Lash Haven Studio{% endblock %}
+{% block body_class %}booking-page{% endblock %}
+
+{% block content %}
+<section class="confirmation-panel">
+    {% if appointment.status == 'confirmed' %}
+        <p class="eyebrow">PAYMENT RECEIVED</p>
+        <h1>Your appointment is<br><em>confirmed.</em></h1>
+    {% elif appointment.status == 'payment_review' %}
+        <p class="eyebrow">PAYMENT VERIFIED</p>
+        <h1>We’re checking<br><em>your appointment.</em></h1>
+    {% elif expired %}
+        <p class="eyebrow">HOLD EXPIRED</p>
+        <h1>This time is<br><em>no longer held.</em></h1>
+    {% else %}
+        <p class="eyebrow">DEPOSIT PAYMENT</p>
+        <h1>Payment<br><em>status.</em></h1>
+    {% endif %}
+
+    <dl class="confirmation-details">
+        <div><dt>Service</dt><dd>{{ appointment.service.name }}</dd></div>
+        <div><dt>Date</dt><dd>{{ appointment.starts_at|date:'l, j F Y' }}</dd></div>
+        <div><dt>Time</dt><dd>{{ appointment.starts_at|date:'g:i A' }}–{{ appointment.ends_at|date:'g:i A' }}</dd></div>
+        <div><dt>Deposit</dt><dd>KES {{ appointment.deposit_amount|floatformat:0 }}</dd></div>
+        {% if payment %}<div><dt>Payment status</dt><dd>{{ payment.get_status_display }}</dd></div>{% endif %}
+        {% if payment.mpesa_receipt_number %}<div><dt>M-Pesa receipt</dt><dd>{{ payment.mpesa_receipt_number }}</dd></div>{% endif %}
+    </dl>
+
+    {% if payment_error %}<p class="form-errors">{{ payment_error }}</p>{% endif %}
+    {% if payment.status == 'pending' and not payment.checkout_request_id %}
+        <p class="booking-disclaimer">The request response is uncertain. Check your phone, do not request another prompt, and contact the studio if you were charged.</p>
+    {% elif payment.status == 'pending' %}
+        <p class="booking-disclaimer">M-Pesa prompt requested. Check your phone and enter your PIN in the M-Pesa prompt. This page updates after Safaricom sends its callback.</p>
+    {% elif payment.status == 'failed' %}
+        <p class="booking-disclaimer">The payment did not complete. You can try again while the appointment hold is active.</p>
+    {% elif appointment.status == 'confirmed' %}
+        <p class="booking-disclaimer">Your deposit is verified. Remaining balance: KES {{ appointment.remaining_balance|floatformat:0 }}.</p>
+    {% elif appointment.status == 'payment_review' %}
+        <p class="booking-disclaimer">Your deposit was verified, but the selected time needs staff review. Please contact the studio; do not make another payment.</p>
+    {% elif expired %}
+        <p class="booking-disclaimer">The temporary hold expired. Please choose another available appointment time.</p>
+    {% else %}
+        <p class="booking-disclaimer">The appointment is not confirmed until the payment callback is verified.</p>
+    {% endif %}
+
+    {% if retry_allowed %}
+    <form method="post" action="{% url 'start_mpesa_payment' appointment.payment_status_token %}">
+        {% csrf_token %}
+        <button class="button button-dark" type="submit">{% if payment_error or payment.status == 'failed' %}Retry M-Pesa prompt{% else %}Pay KES {{ appointment.deposit_amount|floatformat:0 }} deposit{% endif %} <span aria-hidden="true">↗</span></button>
+    </form>
+    {% endif %}
+    <a class="text-link" href="{% url 'services' %}">Back to services <span aria-hidden="true">↗</span></a>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+    {% if payment.status == 'pending' %}
+    <script>
+        window.setTimeout(() => window.location.reload(), 6000);
+    </script>
+    {% endif %}
+{% endblock %}

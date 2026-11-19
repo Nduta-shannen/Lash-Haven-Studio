@@ -1,0 +1,38 @@
+{% extends 'profiles/base.html' %}
+
+{% block title %}Lash Services & Prices | Lash Haven Studio{% endblock %}
+{% block body_class %}services-page{% endblock %}
+
+{% block content %}
+<section class="catalog-intro">
+    <p class="eyebrow">THE SERVICE MENU</p>
+    <h1>Find your<br><em>own kind of lovely.</em></h1>
+    <p>Every set is tailored to your natural lashes, eye shape, and the finish you love.</p>
+</section>
+
+<section class="catalog section-wrap" aria-label="Available lash services">
+    {% for service in services %}
+    <article class="catalog-card">
+        <div class="catalog-image">
+            {% if service.image %}
+                <img src="{{ service.image.url }}" alt="{{ service.name }} lash service" loading="lazy">
+            {% else %}
+                <div class="image-pending"><span>LH</span><small>STUDIO IMAGE</small></div>
+            {% endif %}
+            <span class="duration-label">{{ service.duration_minutes }} MIN</span>
+        </div>
+        <div class="catalog-card-copy">
+            <div class="catalog-title-row">
+                <h2>{{ service.name }}</h2>
+                <p class="catalog-price">KES {{ service.price|floatformat:0 }}</p>
+            </div>
+            {% if service.price_is_sample %}<p class="sample-note">Sample price · please confirm before booking</p>{% endif %}
+            <p class="catalog-description">{{ service.description }}</p>
+            <a class="button button-dark service-book" href="{% url 'appointment_request' service.id %}">Choose appointment time <span aria-hidden="true">↗</span></a>
+        </div>
+    </article>
+    {% empty %}
+    <p class="catalog-empty">Our service menu is being prepared. Please get in touch for current options.</p>
+    {% endfor %}
+</section>
+{% endblock %}

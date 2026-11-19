@@ -1,0 +1,78 @@
+{% extends 'profiles/base.html' %}
+{% load static %}
+
+{% block title %}Choose an Appointment | Lash Haven Studio{% endblock %}
+{% block body_class %}booking-page{% endblock %}
+
+{% block content %}
+<section class="booking-intro">
+    <p class="eyebrow">A TIME FOR YOU</p>
+    <h1>Choose your<br><em>appointment.</em></h1>
+    <p>Select an available day, then choose a start time that fits your service.</p>
+</section>
+
+<section class="booking-layout section-wrap" data-availability-url="{% url 'service_availability' service.id %}">
+    <div class="booking-service">
+        {% if service.image %}
+            <img class="booking-service-image" src="{{ service.image.url }}" alt="{{ service.name }}">
+        {% else %}
+            <div class="booking-service-placeholder"><span>LH</span></div>
+        {% endif %}
+        <p class="eyebrow">YOUR SELECTED SERVICE</p>
+        <h2>{{ service.name }}</h2>
+        <p class="booking-service-description">{{ service.description }}</p>
+        <dl class="service-facts">
+            <div><dt>Duration</dt><dd>{{ service.duration_minutes }} minutes</dd></div>
+            <div><dt>Total price</dt><dd>KES {{ service.price|floatformat:0 }}</dd></div>
+            <div><dt>Deposit to pay</dt><dd>KES {{ deposit_amount|floatformat:0 }}</dd></div>
+            <div><dt>Remaining balance</dt><dd>KES {{ remaining_balance|floatformat:0 }}</dd></div>
+        </dl>
+        <p class="deposit-note">Deposit is 20% of the service price, with a KES 100 minimum. The remaining balance is due at your appointment.</p>
+        {% if service.price_is_sample %}<p class="sample-note">Sample price · please confirm before booking</p>{% endif %}
+        <p class="hours-note">Appointments: Monday–Saturday, 8:00 AM–6:00 PM · Nairobi time</p>
+    </div>
+
+    <div class="booking-panel">
+        <div class="calendar-heading">
+            <button type="button" class="calendar-nav" id="previous-month" aria-label="Previous month">‹</button>
+            <h2 id="calendar-month" aria-live="polite"></h2>
+            <button type="button" class="calendar-nav" id="next-month" aria-label="Next month">›</button>
+        </div>
+        <div class="calendar-legend">
+            <span><i class="legend-available"></i> Available</span>
+            <span><i class="legend-unavailable"></i> Unavailable</span>
+        </div>
+        <div class="calendar-grid" id="appointment-calendar" aria-label="Choose an appointment date"></div>
+        <p class="availability-message" id="availability-message" aria-live="polite">Choose an available date to see times.</p>
+        <div class="time-slots" id="time-slots" aria-label="Available appointment times"></div>
+
+        <form method="post" class="appointment-form" id="appointment-form">
+            {% csrf_token %}
+            {% if form.non_field_errors %}<div class="form-errors">{{ form.non_field_errors }}</div>{% endif %}
+            {{ form.appointment_date }}
+            {{ form.appointment_time }}
+            <fieldset>
+                <legend>Your details</legend>
+                <label for="{{ form.customer_name.id_for_label }}">Full name</label>
+                {{ form.customer_name }}
+                {{ form.customer_name.errors }}
+                <label for="{{ form.customer_phone.id_for_label }}">Phone number</label>
+                {{ form.customer_phone }}
+                {{ form.customer_phone.errors }}
+                <label for="{{ form.customer_email.id_for_label }}">Email address</label>
+                {{ form.customer_email }}
+                {{ form.customer_email.errors }}
+                <label for="{{ form.mpesa_phone.id_for_label }}">M-Pesa number</label>
+                {{ form.mpesa_phone }}
+                {{ form.mpesa_phone.errors }}
+            </fieldset>
+            <button class="button button-dark submit-booking" id="submit-booking" type="submit" disabled>Continue to deposit details <span aria-hidden="true">↗</span></button>
+            <p class="booking-disclaimer">Your selected time is held for 15 minutes. You can start the sandbox M-Pesa prompt after reviewing the booking. Never enter your PIN on this website.</p>
+        </form>
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="{% static 'profiles/booking.js' %}?v=1" defer></script>
+{% endblock %}
