@@ -7,7 +7,7 @@ from django.utils import timezone
 from .models import Appointment
 
 
-def get_available_slots(service, day):
+def get_available_slots(service, day, exclude_appointment_id=None):
     now = timezone.now()
     if day < timezone.localdate() or day.weekday() not in settings.APPOINTMENT_WORKING_WEEKDAYS:
         return []
@@ -19,8 +19,11 @@ def get_available_slots(service, day):
     day_start = timezone.make_aware(datetime.combine(day, opens_at))
     day_end = timezone.make_aware(datetime.combine(day, closes_at))
 
+    booked_appointments = Appointment.objects.filter(starts_at__lt=day_end, ends_at__gt=day_start)
+    if exclude_appointment_id is not None:
+        booked_appointments = booked_appointments.exclude(pk=exclude_appointment_id)
     appointments = list(
-        Appointment.objects.filter(starts_at__lt=day_end, ends_at__gt=day_start)
+        booked_appointments
         .filter(
             Q(status=Appointment.Status.CONFIRMED)
             | Q(status=Appointment.Status.PENDING_PAYMENT, hold_expires_at__gt=now)

@@ -1,0 +1,65 @@
+{% extends 'portal/base.html' %}
+
+{% block title %}Appointments | Lash Haven Studio Desk{% endblock %}
+{% block content %}
+<section class="page-heading">
+    <div>
+        <p class="eyebrow">STUDIO SCHEDULE</p>
+        <h1>Your appointments</h1>
+    </div>
+    <form class="date-filter" method="get">
+        <label>From <input type="date" name="start_date" value="{{ start_date }}"></label>
+        <label>To <input type="date" name="end_date" value="{{ end_date }}"></label>
+        <button class="button button-small" type="submit">View dates</button>
+    </form>
+</section>
+
+{% if error %}
+<div class="message message-error">{{ error }}</div>
+{% else %}
+<section class="summary-grid" aria-label="Schedule summary">
+    <article class="summary-card"><span>In this date range</span><strong>{{ appointments|length }}</strong></article>
+    <article class="summary-card"><span>Confirmed</span><strong>{{ confirmed_count }}</strong></article>
+    <article class="summary-card"><span>Awaiting deposit</span><strong>{{ pending_count }}</strong></article>
+</section>
+
+<section class="schedule-panel">
+    {% if appointments %}
+    <div class="table-scroll">
+        <table>
+            <thead>
+                <tr>
+                    <th>Date &amp; time</th>
+                    <th>Service</th>
+                    <th>Client</th>
+                    <th>Phone</th>
+                    <th>Status</th>
+                    <th>Paid / due</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for appointment in appointments %}
+                <tr>
+                    <td><strong>{{ appointment.starts_at_display }}</strong><small>Ends {{ appointment.ends_at_display }}</small></td>
+                    <td>{{ appointment.service }}</td>
+                    <td>{{ appointment.customer_name }}</td>
+                    <td><a href="tel:{{ appointment.customer_phone }}">{{ appointment.customer_phone }}</a></td>
+                    <td><span class="status status-{{ appointment.status }}">{{ appointment.status_display }}</span></td>
+                    <td>KES {{ appointment.amount_paid }}<small>Due KES {{ appointment.balance_due }}</small></td>
+                    <td><a class="table-link" href="{% url 'appointment_detail' appointment.reference %}">Open</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <p class="eyebrow">A QUIET STUDIO</p>
+        <h2>No appointments in this date range.</h2>
+        <p>Try different dates or check back when a new booking comes in.</p>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+{% endblock %}

@@ -36,6 +36,52 @@ class Service(models.Model):
         return self.name
 
 
+class GalleryImage(models.Model):
+    image = models.ImageField(
+        upload_to='gallery/',
+        help_text='Upload photos you own or have permission to publish.',
+    )
+    alt_text = models.CharField(max_length=180)
+    caption = models.CharField(max_length=180, blank=True)
+    display_order = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ('display_order', 'id')
+        verbose_name = 'gallery image'
+        verbose_name_plural = 'gallery images'
+
+    def __str__(self):
+        return self.caption or self.alt_text
+
+
+class Testimonial(models.Model):
+    client_name = models.CharField(max_length=100)
+    quote = models.TextField()
+    display_order = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    is_sample = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ('display_order', 'id')
+
+    def __str__(self):
+        return f'Review from {self.client_name}'
+
+
+class SocialLink(models.Model):
+    name = models.CharField(max_length=40, unique=True)
+    url = models.URLField()
+    display_order = models.PositiveSmallIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ('display_order', 'name')
+
+    def __str__(self):
+        return self.name
+
+
 class Appointment(models.Model):
     class Status(models.TextChoices):
         PENDING_PAYMENT = 'pending_payment', 'Pending payment'
@@ -58,6 +104,7 @@ class Appointment(models.Model):
     ends_at = models.DateTimeField()
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDING_PAYMENT)
     hold_expires_at = models.DateTimeField(null=True, blank=True)
+    studio_notes = models.TextField(max_length=4000, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -73,6 +120,31 @@ class Appointment(models.Model):
 
     def __str__(self):
         return f'{self.service.name} for {self.customer_name} at {self.starts_at}'
+
+
+class OfflinePayment(models.Model):
+    class Method(models.TextChoices):
+        CASH = 'cash', 'Cash'
+        BANK_TRANSFER = 'bank_transfer', 'Bank transfer'
+        OTHER = 'other', 'Other'
+
+    appointment = models.ForeignKey(Appointment, on_delete=models.PROTECT, related_name='offline_payments')
+    amount = models.DecimalField(max_digits=8, decimal_places=2)
+    method = models.CharField(max_length=20, choices=Method.choices)
+    idempotency_key = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    reference = models.CharField(max_length=100, blank=True)
+    note = models.CharField(max_length=255, blank=True)
+    recorded_by = models.CharField(max_length=150)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ('-created_at',)
+        constraints = [
+            models.CheckConstraint(condition=models.Q(amount__gt=0), name='offline_payment_amount_positive'),
+        ]
+
+    def __str__(self):
+        return f'{self.get_method_display()} KES {self.amount} for {self.appointment}'
 
 
 class AppointmentSlot(models.Model):

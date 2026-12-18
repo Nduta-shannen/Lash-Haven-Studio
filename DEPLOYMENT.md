@@ -30,6 +30,7 @@ Set these in the Render Web Service's Environment page. Do not commit values to 
 - `MPESA_CALLBACK_TOKEN`: a fresh, long random token. Keep it private.
 - `MPESA_CALLBACK_URL`: `https://<your-render-hostname>/payments/callback/<same-token>/`.
 - `MPESA_TRANSACTION_TYPE=CustomerPayBillOnline`
+- `TECHNICIAN_API_KEY`: a long random key shared only with the separately hosted technician portal. Keep it private and do not send it to browsers or customers.
 - `SECURE_SSL_REDIRECT=True`
 
 After the first deploy, use Render Shell to run `python manage.py migrate`, then create an administrator with `python manage.py createsuperuser`. Confirm the site and admin work over HTTPS before testing the Daraja sandbox callback.

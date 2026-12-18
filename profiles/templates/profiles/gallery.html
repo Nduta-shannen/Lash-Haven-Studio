@@ -1,0 +1,42 @@
+{% extends 'profiles/base.html' %}
+
+{% block title %}Gallery | Lash Haven Studio{% endblock %}
+{% block body_class %}editorial-page{% endblock %}
+
+{% block content %}
+<section class="catalog-intro">
+    <p class="eyebrow">A LITTLE INSPIRATION</p>
+    <h1>Looks made<br><em>just for you.</em></h1>
+    <p>Browse lash-style inspiration and photos shared by the studio.</p>
+</section>
+
+<section class="editorial-content">
+    {% if gallery_images %}
+    <div class="gallery-grid">
+        {% for item in gallery_images %}
+        <figure class="gallery-card">
+            <img src="{{ item.image.url }}" alt="{{ item.alt_text }}" loading="lazy">
+            {% if item.caption %}<figcaption>{{ item.caption }}</figcaption>{% endif %}
+        </figure>
+        {% endfor %}
+    </div>
+    {% elif inspiration_services %}
+    <div class="gallery-grid">
+        {% for service in inspiration_services %}
+        <figure class="gallery-card">
+            <img src="{{ service.image.url }}" alt="{{ service.name }} lash style inspiration" loading="lazy">
+            <figcaption>{{ service.name }} · Style inspiration, not a client result</figcaption>
+        </figure>
+        {% endfor %}
+    </div>
+    <p class="editorial-note">These service photos are examples of lash styles, not photographs of Lash Haven clients or work performed at the studio.</p>
+    {% else %}
+    <div class="editorial-empty">
+        <p class="eyebrow">COMING INTO FOCUS</p>
+        <h2>Our gallery is<br><em>being prepared.</em></h2>
+        <p>Check back soon to see lash looks from the studio.</p>
+    </div>
+    {% endif %}
+    <p class="editorial-note">Gallery photos are shared with permission.</p>
+</section>
+{% endblock %}

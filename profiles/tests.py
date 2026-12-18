@@ -3,13 +3,14 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
 from .availability import get_available_slots
 from .deposits import calculate_deposit
-from .models import Appointment, AppointmentSlot, Payment, Profile, Service
+from .models import Appointment, AppointmentSlot, GalleryImage, OfflinePayment, Payment, Profile, Service, SocialLink, Testimonial
 from .mpesa import DarajaUncertainError
 
 
@@ -64,6 +65,349 @@ class ServiceCatalogTest(TestCase):
 
 
 @override_settings(ALLOWED_HOSTS=['localhost'])
+class StudioContentPagesTest(TestCase):
+
+    def test_quick_navigation_shows_all_studio_pages(self):
+        response = self.client.get(reverse('home'), HTTP_HOST='localhost')
+
+        self.assertContains(response, 'aria-label="Explore Lash Haven"')
+        for label in ('Our story', 'Gallery', 'Reviews', 'Aftercare', 'FAQs', 'Booking policy', 'Get in touch'):
+            with self.subTest(label=label):
+                self.assertContains(response, label)
+
+    def test_gallery_reviews_guides_and_contact_render(self):
+        pages = (
+            ('home', 'Photos will appear here when service or gallery images are added'),
+            ('gallery', 'Our gallery is'),
+            ('reviews', 'Shared with'),
+            ('aftercare', 'Clean gently'),
+            ('faq', 'How do I choose a lash style?'),
+            ('booking_policy', 'your deposit may be transferred once'),
+            ('contact', 'Thika, Kenya'),
+        )
+
+        for page_name, expected_text in pages:
+            with self.subTest(page=page_name):
+                response = self.client.get(reverse(page_name), HTTP_HOST='localhost')
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, expected_text)
+
+    def test_reviews_page_shows_empty_state_without_real_reviews(self):
+        response = self.client.get(reverse('reviews'), HTTP_HOST='localhost')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Client reviews')
+        self.assertNotContains(response, 'NOT A REAL CUSTOMER REVIEW')
+
+    def test_gallery_and_reviews_only_show_active_content(self):
+        GalleryImage.objects.create(
+            image='gallery/classic.jpg',
+            alt_text='Classic lash set',
+            caption='Soft and natural',
+        )
+        GalleryImage.objects.create(
+            image='gallery/hidden.jpg',
+            alt_text='Unpublished lash set',
+            is_active=False,
+        )
+        Testimonial.objects.create(
+            client_name='A happy client',
+            quote='I love my natural-looking set.',
+        )
+        Testimonial.objects.create(
+            client_name='Unpublished client',
+            quote='This review is not ready to share.',
+            is_active=False,
+        )
+
+        gallery_response = self.client.get(reverse('gallery'), HTTP_HOST='localhost')
+        reviews_response = self.client.get(reverse('reviews'), HTTP_HOST='localhost')
+
+        self.assertContains(gallery_response, 'Soft and natural')
+        self.assertNotContains(gallery_response, 'Unpublished lash set')
+        self.assertContains(reviews_response, 'I love my natural-looking set.')
+        self.assertNotContains(reviews_response, 'This review is not ready to share.')
+
+    def test_gallery_uses_service_photos_as_labeled_style_inspiration(self):
+        Service.objects.create(
+            name='Inspiration Classic',
+            description='A soft natural style.',
+            price='2500.00',
+            duration_minutes=90,
+            image='services/classic-inspiration.jpg',
+        )
+
+        response = self.client.get(reverse('gallery'), HTTP_HOST='localhost')
+
+        self.assertContains(response, '/media/services/classic-inspiration.jpg')
+        self.assertContains(response, 'Style inspiration, not a client result')
+        self.assertContains(response, 'not photographs of Lash Haven clients')
+
+    def test_contact_displays_only_configured_social_links(self):
+        SocialLink.objects.create(name='Instagram', url='https://instagram.com/lashhaven')
+
+        response = self.client.get(reverse('contact'), HTTP_HOST='localhost')
+
+        self.assertContains(response, 'Instagram')
+        self.assertContains(response, 'https://instagram.com/lashhaven')
+
+
+@override_settings(ALLOWED_HOSTS=['localhost'])
+class AppointmentAdminScheduleTest(TestCase):
+
+    def test_appointments_are_listed_in_time_order_with_schedule_details(self):
+        service = Service.objects.create(
+            name='Schedule Classic Set',
+            description='A soft, natural lash set.',
+            price='2500.00',
+            duration_minutes=90,
+        )
+        day = timezone.localdate() + timedelta(days=1)
+        first_start = timezone.make_aware(datetime.combine(day, datetime.min.time().replace(hour=9)))
+        first_appointment = Appointment.objects.create(
+            service=service,
+            customer_name='Earlier Client',
+            customer_phone='0712345678',
+            customer_email='earlier@example.com',
+            mpesa_phone='0712345678',
+            service_price='2500.00',
+            deposit_amount='500.00',
+            remaining_balance='2000.00',
+            starts_at=first_start,
+            ends_at=first_start + timedelta(minutes=90),
+            status=Appointment.Status.CONFIRMED,
+        )
+        Appointment.objects.create(
+            service=service,
+            customer_name='Later Client',
+            customer_phone='0711111111',
+            customer_email='later@example.com',
+            mpesa_phone='0711111111',
+            service_price='2500.00',
+            deposit_amount='500.00',
+            remaining_balance='2000.00',
+            starts_at=first_start + timedelta(hours=2),
+            ends_at=first_start + timedelta(hours=3, minutes=30),
+        )
+        get_user_model().objects.create_superuser(
+            username='schedule-admin',
+            email='admin@example.com',
+            password='test-password',
+        )
+        self.client.force_login(get_user_model().objects.get(username='schedule-admin'))
+
+        response = self.client.get(reverse('admin:profiles_appointment_changelist'), HTTP_HOST='localhost')
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Earlier Client')
+        self.assertContains(response, 'Later Client')
+        self.assertContains(response, '0712345678')
+        self.assertContains(response, 'Confirmed')
+        self.assertContains(response, 'Not started')
+        self.assertLess(
+            response.content.index(b'Earlier Client'),
+            response.content.index(b'Later Client'),
+        )
+
+
+@override_settings(ALLOWED_HOSTS=['localhost'], TECHNICIAN_API_KEY='test-technician-api-key')
+class TechnicianApiTest(TestCase):
+
+    def setUp(self):
+        self.service = Service.objects.create(
+            name='API Classic Set',
+            description='A soft, natural lash set.',
+            price='1000.00',
+            duration_minutes=30,
+        )
+        day = timezone.localdate() + timedelta(days=1)
+        while day.weekday() == 6:
+            day += timedelta(days=1)
+        self.starts_at = timezone.make_aware(datetime.combine(day, datetime.min.time().replace(hour=8)))
+        self.appointment = Appointment.objects.create(
+            service=self.service,
+            customer_name='API Test Client',
+            customer_phone='0712345678',
+            customer_email='api-client@example.com',
+            mpesa_phone='0712345678',
+            service_price='1000.00',
+            deposit_amount='200.00',
+            remaining_balance='800.00',
+            starts_at=self.starts_at,
+            ends_at=self.starts_at + timedelta(minutes=30),
+            status=Appointment.Status.PENDING_PAYMENT,
+            hold_expires_at=timezone.now() + timedelta(minutes=15),
+        )
+        self.list_url = reverse('technician_appointment_list')
+        self.action_url = reverse('technician_appointment_action', args=[self.appointment.reference])
+        self.headers = {
+            'HTTP_AUTHORIZATION': 'Bearer test-technician-api-key',
+            'HTTP_X_PORTAL_USER': 'lash-technician',
+        }
+
+    def post_action(self, data):
+        return self.client.post(
+            self.action_url,
+            data=json.dumps(data),
+            content_type='application/json',
+            HTTP_HOST='localhost',
+            **self.headers,
+        )
+
+    def test_api_requires_configured_bearer_key(self):
+        response = self.client.get(self.list_url, HTTP_HOST='localhost')
+        self.assertEqual(response.status_code, 401)
+
+        with override_settings(TECHNICIAN_API_KEY=''):
+            response = self.client.get(self.list_url, **self.headers, HTTP_HOST='localhost')
+        self.assertEqual(response.status_code, 503)
+
+    def test_schedule_returns_matching_appointments_and_payment_details(self):
+        response = self.client.get(
+            self.list_url,
+            {'start_date': self.starts_at.date().isoformat(), 'end_date': self.starts_at.date().isoformat()},
+            HTTP_HOST='localhost',
+            **self.headers,
+        )
+
+        self.assertEqual(response.status_code, 200)
+        item = response.json()['appointments'][0]
+        self.assertEqual(item['customer_name'], 'API Test Client')
+        self.assertEqual(item['status'], Appointment.Status.PENDING_PAYMENT)
+        self.assertEqual(item['balance_due'], '1000.00')
+
+    def test_offline_payment_is_idempotent_and_requires_separate_confirmation(self):
+        request_id = 'e56c8072-07af-4e15-8d35-c7f005908dfa'
+        data = {
+            'action': 'record_offline_payment',
+            'amount': '200.00',
+            'method': OfflinePayment.Method.CASH,
+            'request_id': request_id,
+            'reference': '',
+            'note': 'Deposit received in studio',
+        }
+
+        first_response = self.post_action(data)
+        second_response = self.post_action(data)
+
+        self.assertEqual(first_response.status_code, 200)
+        self.assertEqual(second_response.status_code, 200)
+        self.assertEqual(OfflinePayment.objects.filter(appointment=self.appointment).count(), 1)
+        self.appointment.refresh_from_db()
+        self.assertEqual(self.appointment.status, Appointment.Status.PENDING_PAYMENT)
+
+        confirm_response = self.post_action({'action': 'confirm'})
+
+        self.assertEqual(confirm_response.status_code, 200)
+        self.appointment.refresh_from_db()
+        self.assertEqual(self.appointment.status, Appointment.Status.CONFIRMED)
+
+    def test_offline_payment_cannot_exceed_outstanding_balance(self):
+        response = self.post_action({
+            'action': 'record_offline_payment',
+            'amount': '1000.01',
+            'method': OfflinePayment.Method.CASH,
+            'request_id': 'f8a89b23-7e85-416c-a332-c5131fb2c2d7',
+        })
+
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(OfflinePayment.objects.count(), 0)
+
+    def test_reschedule_uses_available_slots(self):
+        requested_start = self.starts_at + timedelta(minutes=30)
+
+        response = self.post_action({
+            'action': 'reschedule',
+            'starts_at': requested_start.strftime('%Y-%m-%dT%H:%M'),
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.appointment.refresh_from_db()
+        self.assertEqual(self.appointment.starts_at, requested_start)
+
+    def test_cannot_cancel_while_mpesa_request_is_pending(self):
+        Payment.objects.create(
+            appointment=self.appointment,
+            amount='200.00',
+            phone_number='254712345678',
+            status=Payment.Status.PENDING,
+            expires_at=timezone.now() + timedelta(minutes=10),
+        )
+
+        response = self.post_action({'action': 'cancel'})
+
+        self.assertEqual(response.status_code, 409)
+        self.appointment.refresh_from_db()
+        self.assertEqual(self.appointment.status, Appointment.Status.PENDING_PAYMENT)
+
+    def test_cannot_record_offline_payment_while_mpesa_is_pending(self):
+        Payment.objects.create(
+            appointment=self.appointment,
+            amount='200.00',
+            phone_number='254712345678',
+            status=Payment.Status.PENDING,
+            expires_at=timezone.now() + timedelta(minutes=10),
+        )
+
+        response = self.post_action({
+            'action': 'record_offline_payment',
+            'amount': '200.00',
+            'method': OfflinePayment.Method.CASH,
+            'request_id': '7904b722-9444-4d08-9ab4-b4b345db7986',
+        })
+
+        self.assertEqual(response.status_code, 409)
+        self.assertEqual(OfflinePayment.objects.count(), 0)
+
+    def test_reschedule_rejects_a_slot_taken_by_another_appointment(self):
+        occupied_start = self.starts_at + timedelta(minutes=30)
+        Appointment.objects.create(
+            service=self.service,
+            customer_name='Already Booked',
+            customer_phone='0711111111',
+            customer_email='booked@example.com',
+            mpesa_phone='0711111111',
+            service_price='1000.00',
+            deposit_amount='200.00',
+            remaining_balance='800.00',
+            starts_at=occupied_start,
+            ends_at=occupied_start + timedelta(minutes=30),
+            status=Appointment.Status.CONFIRMED,
+        )
+
+        response = self.post_action({
+            'action': 'reschedule',
+            'starts_at': occupied_start.strftime('%Y-%m-%dT%H:%M'),
+        })
+
+        self.assertEqual(response.status_code, 409)
+        self.appointment.refresh_from_db()
+        self.assertEqual(self.appointment.starts_at, self.starts_at)
+
+    def test_studio_notes_are_private_appointment_data(self):
+        response = self.post_action({'action': 'add_note', 'notes': 'Prefers a natural look.'})
+
+        self.assertEqual(response.status_code, 200)
+        self.appointment.refresh_from_db()
+        self.assertEqual(self.appointment.studio_notes, 'Prefers a natural look.')
+
+    def test_confirmed_appointment_can_be_marked_completed(self):
+        self.appointment.status = Appointment.Status.CONFIRMED
+        self.appointment.save(update_fields=('status',))
+        AppointmentSlot.objects.create(
+            appointment=self.appointment,
+            slot_start=self.starts_at,
+        )
+
+        response = self.post_action({'action': 'complete'})
+
+        self.assertEqual(response.status_code, 200)
+        self.appointment.refresh_from_db()
+        self.assertEqual(self.appointment.status, Appointment.Status.COMPLETED)
+        self.assertFalse(self.appointment.reserved_slots.exists())
+
+
+@override_settings(ALLOWED_HOSTS=['localhost'])
 class AppointmentAvailabilityTest(TestCase):
 
     def setUp(self):
@@ -108,9 +452,9 @@ class AppointmentAvailabilityTest(TestCase):
                 'appointment_date': self.booking_day.isoformat(),
                 'appointment_time': '08:00',
                 'customer_name': 'New Client',
-                'customer_phone': '0712345678',
                 'customer_email': 'new@example.com',
                 'mpesa_phone': '0712345678',
+                'policy_acknowledged': 'on',
             },
             HTTP_HOST='localhost',
         )
@@ -119,6 +463,8 @@ class AppointmentAvailabilityTest(TestCase):
         self.assertTemplateUsed(response, 'profiles/booking_confirmation.html')
         appointment = Appointment.objects.get(customer_email='new@example.com')
         self.assertEqual(appointment.status, Appointment.Status.PENDING_PAYMENT)
+        self.assertEqual(appointment.customer_phone, '254712345678')
+        self.assertEqual(appointment.mpesa_phone, '254712345678')
         self.assertEqual(appointment.service_price, Decimal('3000.00'))
         self.assertEqual(appointment.deposit_amount, Decimal('600.00'))
         self.assertEqual(appointment.remaining_balance, Decimal('2400.00'))
@@ -126,6 +472,24 @@ class AppointmentAvailabilityTest(TestCase):
         available_starts = [start.strftime('%H:%M') for start, _ in get_available_slots(self.service, self.booking_day)]
         self.assertNotIn('08:00', available_starts)
         self.assertIn('08:30', available_starts)
+
+    def test_booking_requires_acknowledging_the_policy(self):
+        response = self.client.post(
+            reverse('appointment_request', args=[self.service.id]),
+            {
+                'appointment_date': self.booking_day.isoformat(),
+                'appointment_time': '08:00',
+                'customer_name': 'New Client',
+                'customer_email': 'new@example.com',
+                'mpesa_phone': '0712345678',
+            },
+            HTTP_HOST='localhost',
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertTemplateUsed(response, 'profiles/booking.html')
+        self.assertContains(response, 'booking policy')
+        self.assertEqual(Appointment.objects.count(), 0)
 
     def test_closed_sunday_has_no_available_slots(self):
         sunday = self.booking_day
@@ -359,7 +723,26 @@ class MpesaPaymentFlowTest(TestCase):
         self.assertEqual(response.status_code, 200)
         payment = Payment.objects.get(appointment=self.appointment)
         self.assertEqual(payment.status, Payment.Status.FAILED)
-        self.assertContains(response, 'sandbox setup')
+        self.assertContains(response, 'Missing sandbox configuration')
+
+    def test_callback_token_mismatch_is_shown_as_the_failure_reason(self):
+        with override_settings(
+            MPESA_CONSUMER_KEY='test-consumer-key',
+            MPESA_CONSUMER_SECRET='test-consumer-secret',
+            MPESA_SHORTCODE='174379',
+            MPESA_PASSKEY='test-passkey',
+            MPESA_CALLBACK_URL='https://studio.example/payments/callback/a-different-token/',
+            MPESA_CALLBACK_TOKEN='test-callback-secret',
+        ):
+            response = self.client.post(
+                reverse('start_mpesa_payment', args=[self.appointment.payment_status_token]),
+                HTTP_HOST='localhost',
+            )
+
+        self.assertEqual(response.status_code, 200)
+        payment = Payment.objects.get(appointment=self.appointment)
+        self.assertEqual(payment.status, Payment.Status.FAILED)
+        self.assertContains(response, 'The callback URL must include the configured callback token.')
 
     def test_callback_rejects_wrong_secret_token(self):
         self.make_payment()

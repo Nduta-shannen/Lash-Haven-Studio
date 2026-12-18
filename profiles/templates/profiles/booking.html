@@ -56,15 +56,20 @@
                 <label for="{{ form.customer_name.id_for_label }}">Full name</label>
                 {{ form.customer_name }}
                 {{ form.customer_name.errors }}
-                <label for="{{ form.customer_phone.id_for_label }}">Phone number</label>
-                {{ form.customer_phone }}
-                {{ form.customer_phone.errors }}
                 <label for="{{ form.customer_email.id_for_label }}">Email address</label>
                 {{ form.customer_email }}
                 {{ form.customer_email.errors }}
-                <label for="{{ form.mpesa_phone.id_for_label }}">M-Pesa number</label>
+                <label for="{{ form.mpesa_phone.id_for_label }}">Contact and M-Pesa number</label>
                 {{ form.mpesa_phone }}
                 {{ form.mpesa_phone.errors }}
+                <div class="policy-acknowledgement">
+                    {{ form.policy_acknowledged }}
+                    <label for="{{ form.policy_acknowledged.id_for_label }}">
+                        I have read and agree to the
+                        <a href="{% url 'booking_policy' %}" target="_blank" rel="noopener noreferrer">booking policy</a>.
+                    </label>
+                    {{ form.policy_acknowledged.errors }}
+                </div>
             </fieldset>
             <button class="button button-dark submit-booking" id="submit-booking" type="submit" disabled>Continue to deposit details <span aria-hidden="true">↗</span></button>
             <p class="booking-disclaimer">Your selected time is held for 15 minutes. You can start the sandbox M-Pesa prompt after reviewing the booking. Never enter your PIN on this website.</p>

@@ -17,12 +17,17 @@ from django.views.decorators.http import require_POST
 from .availability import get_available_slots
 from .deposits import calculate_deposit
 from .forms import AppointmentRequestForm
-from .models import Appointment, AppointmentSlot, Payment, Service
+from .models import Appointment, AppointmentSlot, GalleryImage, Payment, Service, SocialLink, Testimonial
 from .mpesa import DarajaError, DarajaUncertainError, initiate_stk_push, normalize_phone_number, query_stk_push
 
 def home(request):
     services = Service.objects.filter(is_active=True)
-    return render(request, 'profiles/home.html', {'services': services})
+    return render(request, 'profiles/home.html', {
+        'services': services,
+        'gallery_images': GalleryImage.objects.filter(is_active=True)[:4],
+        'inspiration_services': services.exclude(image='').order_by('display_order', 'name')[:4],
+        'testimonials': Testimonial.objects.filter(is_active=True)[:2],
+    })
 
 def services(request):
     services = Service.objects.filter(is_active=True)
@@ -82,7 +87,7 @@ def appointment_request(request, service_id):
                     appointment = Appointment.objects.create(
                         service=service,
                         customer_name=form.cleaned_data['customer_name'],
-                        customer_phone=form.cleaned_data['customer_phone'],
+                        customer_phone=form.cleaned_data['mpesa_phone'],
                         customer_email=form.cleaned_data['customer_email'],
                         mpesa_phone=form.cleaned_data['mpesa_phone'],
                         service_price=service.price,
@@ -190,7 +195,7 @@ def start_mpesa_payment(request, payment_status_token):
         return render(request, 'profiles/payment_status.html', {
             'appointment': appointment,
             'payment': payment,
-            'payment_error': 'We could not start the M-Pesa prompt. Check the sandbox setup and try again.',
+            'payment_error': f'We could not start the M-Pesa prompt: {error}',
             'retry_allowed': True,
         })
 
@@ -313,4 +318,31 @@ def about(request):
     return render(request, 'profiles/about.html')
 
 def contact(request):
-    return render(request, 'profiles/contact.html')
+    return render(request, 'profiles/contact.html', {
+        'social_links': SocialLink.objects.filter(is_active=True),
+    })
+
+
+def gallery(request):
+    images = GalleryImage.objects.filter(is_active=True)
+    return render(request, 'profiles/gallery.html', {
+        'gallery_images': images,
+        'inspiration_services': Service.objects.filter(is_active=True).exclude(image=''),
+    })
+
+
+def reviews(request):
+    testimonials = Testimonial.objects.filter(is_active=True)
+    return render(request, 'profiles/reviews.html', {'testimonials': testimonials})
+
+
+def aftercare(request):
+    return render(request, 'profiles/aftercare.html')
+
+
+def faq(request):
+    return render(request, 'profiles/faq.html')
+
+
+def booking_policy(request):
+    return render(request, 'profiles/booking_policy.html')

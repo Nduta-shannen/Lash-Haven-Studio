@@ -1,0 +1,23 @@
+{% extends 'portal/base.html' %}
+
+{% block title %}Sign in | Lash Haven Studio Desk{% endblock %}
+{% block content %}
+<section class="login-panel">
+    <p class="eyebrow">PRIVATE STAFF ACCESS</p>
+    <h1>Studio<br><em>desk.</em></h1>
+    <p class="muted">Sign in with your technician account to view appointments and payments.</p>
+    <form method="post" class="login-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ next }}">
+        {{ form.non_field_errors }}
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {{ form.username.errors }}
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        {{ form.password }}
+        {{ form.password.errors }}
+        <button class="button" type="submit">Sign in</button>
+    </form>
+    <p class="privacy-note">This area is for Lash Haven Studio staff only.</p>
+</section>
+{% endblock %}

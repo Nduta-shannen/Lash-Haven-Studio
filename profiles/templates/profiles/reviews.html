@@ -1,0 +1,33 @@
+{% extends 'profiles/base.html' %}
+
+{% block title %}Client Reviews | Lash Haven Studio{% endblock %}
+{% block body_class %}editorial-page{% endblock %}
+
+{% block content %}
+<section class="catalog-intro">
+    <p class="eyebrow">KIND WORDS</p>
+    <h1>Shared with<br><em>love.</em></h1>
+    <p>Thoughts from clients about their Lash Haven Studio experience.</p>
+</section>
+
+<section class="editorial-content">
+    {% if testimonials %}
+    <div class="review-grid">
+        {% for review in testimonials %}
+        <article class="review-card">
+            <span class="review-mark" aria-hidden="true">“</span>
+            <blockquote>{{ review.quote }}</blockquote>
+            <p class="review-author">{{ review.client_name }}</p>
+            {% if review.is_sample %}<p class="sample-review-label">SAMPLE · NOT A REAL CUSTOMER REVIEW</p>{% endif %}
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="editorial-empty">
+        <p class="eyebrow">A SPACE FOR YOUR VOICE</p>
+        <h2>Client reviews<br><em>coming soon.</em></h2>
+        <p>We’ll share client feedback here as it becomes available.</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% extends 'portal/base.html' %}
+
+{% block title %}Appointment | Lash Haven Studio Desk{% endblock %}
+{% block content %}
+<a class="back-link" href="{% url 'dashboard' %}">← Back to schedule</a>
+{% if error %}
+    <div class="message message-error">{{ error }}</div>
+{% elif appointment %}
+<section class="detail-heading">
+    <div>
+        <p class="eyebrow">APPOINTMENT DETAILS</p>
+        <h1>{{ appointment.customer_name }}</h1>
+        <p class="muted">{{ appointment.service }} · {{ appointment.starts_at_display }} to {{ appointment.ends_at_display }}</p>
+    </div>
+    <span class="status status-{{ appointment.status }}">{{ appointment.status_display }}</span>
+</section>
+
+<div class="detail-grid">
+    <section class="panel">
+        <h2>Client</h2>
+        <dl class="detail-list">
+            <div><dt>Phone</dt><dd><a href="tel:{{ appointment.customer_phone }}">{{ appointment.customer_phone }}</a></dd></div>
+            <div><dt>Email</dt><dd><a href="mailto:{{ appointment.customer_email }}">{{ appointment.customer_email }}</a></dd></div>
+            <div><dt>M-Pesa number</dt><dd>{{ appointment.mpesa_phone }}</dd></div>
+        </dl>
+        <h2>Booking</h2>
+        <dl class="detail-list">
+            <div><dt>Service price</dt><dd>KES {{ appointment.service_price }}</dd></div>
+            <div><dt>Deposit due</dt><dd>KES {{ appointment.deposit_amount }}</dd></div>
+            <div><dt>Paid</dt><dd>KES {{ appointment.amount_paid }}</dd></div>
+            <div><dt>Balance due</dt><dd>KES {{ appointment.balance_due }}</dd></div>
+        </dl>
+    </section>
+
+    <section class="panel">
+        <h2>M-Pesa payments</h2>
+        {% if appointment.mpesa_payments %}
+        <div class="payment-list">
+            {% for payment in appointment.mpesa_payments %}
+            <article>
+                <strong>KES {{ payment.amount }} · {{ payment.status_display }}</strong>
+                <small>{{ payment.created_at_display }}</small>
+                {% if payment.receipt %}<small>Receipt: {{ payment.receipt }}</small>{% endif %}
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted">No M-Pesa attempts recorded.</p>
+        {% endif %}
+        <h2>Offline payments</h2>
+        {% if appointment.offline_payments %}
+        <div class="payment-list">
+            {% for payment in appointment.offline_payments %}
+            <article>
+                <strong>KES {{ payment.amount }} · {{ payment.method_display }}</strong>
+                <small>{{ payment.created_at_display }} · Recorded by {{ payment.recorded_by }}</small>
+                {% if payment.reference %}<small>Reference: {{ payment.reference }}</small>{% endif %}
+                {% if payment.note %}<small>{{ payment.note }}</small>{% endif %}
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="muted">No offline payments recorded.</p>
+        {% endif %}
+    </section>
+</div>
+
+<section class="panel action-panel">
+    <h2>Appointment actions</h2>
+    {% if appointment.status == 'pending_payment' %}
+    <form method="post" action="{% url 'appointment_action' appointment.reference %}" class="inline-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="confirm">
+        <button class="button" type="submit">Confirm booking</button>
+        <small>Available only after the deposit is recorded or verified.</small>
+    </form>
+    {% endif %}
+    {% if appointment.status == 'confirmed' %}
+    <form method="post" action="{% url 'appointment_action' appointment.reference %}" class="inline-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="complete">
+        <button class="button" type="submit">Mark completed</button>
+    </form>
+    {% endif %}
+    {% if appointment.status == 'pending_payment' or appointment.status == 'confirmed' %}
+    <form method="post" action="{% url 'appointment_action' appointment.reference %}" class="action-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="reschedule">
+        <label>New date and time <input type="datetime-local" name="starts_at" value="{{ appointment.starts_at_input }}" required></label>
+        <button class="button button-outline" type="submit">Reschedule</button>
+    </form>
+    <form method="post" action="{% url 'appointment_action' appointment.reference %}" class="inline-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="cancel">
+        <button class="button button-danger" type="submit" onclick="return confirm('Cancel this appointment? Existing payments will not be refunded automatically.')">Cancel appointment</button>
+        <small>Payment history is kept; this does not issue a refund.</small>
+    </form>
+    {% endif %}
+</section>
+
+<div class="detail-grid">
+    {% if appointment.status != 'cancelled' and appointment.status != 'payment_review' and appointment.balance_due != '0.00' %}
+    <section class="panel">
+        <h2>Record offline payment</h2>
+        <p class="muted">Record cash, bank transfer, or another offline payment separately. This will not change M-Pesa records or confirm the booking automatically.</p>
+        <form method="post" action="{% url 'appointment_action' appointment.reference %}" class="stack-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="record_offline_payment">
+            <input type="hidden" name="request_id" value="{{ offline_request_id }}">
+            <label>Amount (KES) <input type="number" name="amount" min="0.01" step="0.01" required></label>
+            <label>Method
+                <select name="method" required>
+                    <option value="cash">Cash</option>
+                    <option value="bank_transfer">Bank transfer</option>
+                    <option value="other">Other</option>
+                </select>
+            </label>
+            <label>Reference (optional) <input type="text" name="reference" maxlength="100"></label>
+            <label>Note (optional) <textarea name="note" maxlength="255" rows="2"></textarea></label>
+            <button class="button" type="submit">Record payment</button>
+        </form>
+    </section>
+    {% endif %}
+
+    <section class="panel">
+        <h2>Private studio notes</h2>
+        <p class="muted">Only available to signed-in studio staff.</p>
+        <form method="post" action="{% url 'appointment_action' appointment.reference %}" class="stack-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add_note">
+            <label for="notes">Notes</label>
+            <textarea id="notes" name="notes" maxlength="4000" rows="7">{{ appointment.studio_notes }}</textarea>
+            <button class="button button-outline" type="submit">Save note</button>
+        </form>
+    </section>
+</div>
+{% endif %}
+{% endblock %}

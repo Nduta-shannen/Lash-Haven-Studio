@@ -1,0 +1,36 @@
+{% extends 'profiles/base.html' %}
+
+{% block title %}FAQs | Lash Haven Studio{% endblock %}
+{% block body_class %}editorial-page{% endblock %}
+
+{% block content %}
+<section class="catalog-intro">
+    <p class="eyebrow">GOOD TO KNOW</p>
+    <h1>A few helpful<br><em>answers.</em></h1>
+    <p>Questions about choosing a look, booking, or caring for your lashes?</p>
+</section>
+
+<section class="editorial-content faq-content">
+    <details class="faq-item">
+        <summary>How do I choose a lash style?</summary>
+        <p>Browse the service menu for descriptions, then choose the look that feels right for you. Your lash artist can help tailor the style to your natural lashes and preferences.</p>
+    </details>
+    <details class="faq-item">
+        <summary>How do I book an appointment?</summary>
+        <p>Choose a service, select an available date and time, and submit your details. The appointment is confirmed after the deposit payment is verified.</p>
+    </details>
+    <details class="faq-item">
+        <summary>How long will my appointment take?</summary>
+        <p>Appointment times vary by service. Check the duration shown on the service menu when choosing your appointment.</p>
+    </details>
+    <details class="faq-item">
+        <summary>Are all listed prices final?</summary>
+        <p>Some menu prices may be marked as sample prices. Please confirm the current price with the studio before booking.</p>
+    </details>
+    <details class="faq-item">
+        <summary>Where is Lash Haven Studio?</summary>
+        <p>The studio is in Thika, Kenya. Contact us for location details before your appointment.</p>
+    </details>
+    <p class="editorial-note">Still have a question? <a class="text-link" href="{% url 'contact' %}">Get in touch <span aria-hidden="true">↗</span></a></p>
+</section>
+{% endblock %}

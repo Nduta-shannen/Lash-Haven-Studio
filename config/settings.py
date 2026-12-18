@@ -175,8 +175,8 @@ STORAGES = {
         ),
     },
 }
-MEDIA_URL = 'media/'
-MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT', str(BASE_DIR / 'media')))
+MEDIA_URL = '/media/'
+MEDIA_ROOT = Path(os.getenv('MEDIA_ROOT') or BASE_DIR / 'media')
 APPOINTMENT_OPEN_TIME = '08:00'
 APPOINTMENT_CLOSE_TIME = '18:00'
 APPOINTMENT_WORKING_WEEKDAYS = (0, 1, 2, 3, 4, 5)
@@ -190,6 +190,7 @@ MPESA_CONSUMER_SECRET = os.getenv('MPESA_CONSUMER_SECRET', '')
 MPESA_SHORTCODE = os.getenv('MPESA_SHORTCODE', '')
 MPESA_PASSKEY = os.getenv('MPESA_PASSKEY', '')
 MPESA_CALLBACK_TOKEN = os.getenv('MPESA_CALLBACK_TOKEN', '')
+TECHNICIAN_API_KEY = os.getenv('TECHNICIAN_API_KEY', '').strip()
 MPESA_TRANSACTION_TYPE = os.getenv('MPESA_TRANSACTION_TYPE', 'CustomerPayBillOnline')
 MPESA_ENVIRONMENT = os.getenv('MPESA_ENVIRONMENT', 'sandbox').strip().lower()
 MPESA_BASE_URLS = {

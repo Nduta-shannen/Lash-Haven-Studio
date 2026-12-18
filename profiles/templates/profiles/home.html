@@ -1,4 +1,4 @@
-,.S.S.X..ZS;X'.A.A''.A.AZAZ.Z...[x[XpxpzllplPXLl[lllLLLZLZLXLP....mpolllllxlxaas,c[ckasdpkclasxlasxlapXaoxksgcccccAHqSYG ymNmZNm, Nk  J<JhxjjxkjKLkxmkasjkl jxsJCklXKAoxkapoxkaPOKXPOAXPOOSPKAOKOXKKxAKkxTTX666666.....67SKZkammaxmaMKX<M     kzjzxjiJiXIsixoxjq0O[IXS[XI[zkkklkl{% extends 'profiles/base.html' %}
+{% extends 'profiles/base.html' %}
 {% load static %}
 
 {% block title %}Lash Haven Studio | Lashes, softly elevated{% endblock %}
@@ -53,6 +53,64 @@
             {% endfor %}
             {% if services|length > 4 %}<a class="text-link service-more" href="{% url 'services' %}">Explore all services <span aria-hidden="true">↗</span></a>{% endif %}
         </div>
+    </div>
+</section>
+
+<section class="home-gallery section-wrap">
+    <div class="home-feature-heading">
+        <div>
+            <p class="eyebrow">A LITTLE INSPIRATION</p>
+            <h2>Looks made<br><em>just for you.</em></h2>
+        </div>
+        <a class="text-link" href="{% url 'gallery' %}">View the gallery <span aria-hidden="true">↗</span></a>
+    </div>
+    {% if gallery_images %}
+    <div class="home-gallery-grid">
+        {% for item in gallery_images|slice:":3" %}
+        <a class="home-gallery-card" href="{% url 'gallery' %}">
+            <img src="{{ item.image.url }}" alt="{{ item.alt_text }}" loading="lazy">
+            {% if item.caption %}<span>{{ item.caption }}</span>{% endif %}
+        </a>
+        {% endfor %}
+    </div>
+    {% elif inspiration_services %}
+    <div class="home-gallery-grid">
+        {% for service in inspiration_services|slice:":3" %}
+        <a class="home-gallery-card" href="{% url 'gallery' %}">
+            <img src="{{ service.image.url }}" alt="{{ service.name }} lash style inspiration" loading="lazy">
+            <span>{{ service.name }} · Style inspiration</span>
+        </a>
+        {% endfor %}
+    </div>
+    <p class="editorial-note">Style inspiration only · these are not Lash Haven client results.</p>
+    {% else %}
+    <p class="home-feature-empty">Photos will appear here when service or gallery images are added.</p>
+    {% endif %}
+</section>
+
+<section class="home-reviews">
+    <div class="section-wrap">
+        <div class="home-feature-heading">
+            <div>
+                <p class="eyebrow">KIND WORDS</p>
+                <h2>From our<br><em>clients.</em></h2>
+            </div>
+            <a class="text-link" href="{% url 'reviews' %}">Read client reviews <span aria-hidden="true">↗</span></a>
+        </div>
+        {% if testimonials %}
+        <div class="home-review-grid">
+            {% for review in testimonials %}
+            <blockquote class="home-review-card">
+                <span class="review-mark" aria-hidden="true">“</span>
+                <p>{{ review.quote }}</p>
+                <cite>{{ review.client_name }}</cite>
+                {% if review.is_sample %}<span class="sample-review-label">SAMPLE · NOT A REAL CUSTOMER REVIEW</span>{% endif %}
+            </blockquote>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p class="home-feature-empty">Client reviews will appear here when the studio adds them.</p>
+        {% endif %}
     </div>
 </section>
 

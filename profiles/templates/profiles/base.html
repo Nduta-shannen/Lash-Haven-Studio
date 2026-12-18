@@ -9,7 +9,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'profiles/site.css' %}?v=8">
+    <link rel="stylesheet" href="{% static 'profiles/site.css' %}?v=9">
 </head>
 
 <body class="{% block body_class %}{% endblock %}">
@@ -26,6 +26,15 @@
             <a class="nav-book" href="{% url 'contact' %}">Enquire <span aria-hidden="true">↗</span></a>
         </nav>
     </header>
+    <nav class="site-quick-nav" aria-label="Explore Lash Haven">
+        <a href="{% url 'about' %}">Our story</a>
+        <a href="{% url 'gallery' %}">Gallery</a>
+        <a href="{% url 'reviews' %}">Reviews</a>
+        <a href="{% url 'aftercare' %}">Aftercare</a>
+        <a href="{% url 'faq' %}">FAQs</a>
+        <a href="{% url 'booking_policy' %}">Booking policy</a>
+        <a href="{% url 'contact' %}">Get in touch</a>
+    </nav>
 
     <main class="page-main">
         {% block content %}
@@ -40,6 +49,11 @@
         <p>Considered details. A softer kind of statement.</p>
         <div class="footer-links">
             <a href="{% url 'about' %}">Our story</a>
+            <a href="{% url 'gallery' %}">Gallery</a>
+            <a href="{% url 'reviews' %}">Reviews</a>
+            <a href="{% url 'aftercare' %}">Aftercare</a>
+            <a href="{% url 'faq' %}">FAQs</a>
+            <a href="{% url 'booking_policy' %}">Booking policy</a>
             <a href="{% url 'contact' %}">Get in touch</a>
         </div>
         <small class="copyright">© {% now "Y" %} Lash Haven Studio</small>

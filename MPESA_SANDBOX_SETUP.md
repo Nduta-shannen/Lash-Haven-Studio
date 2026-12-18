@@ -12,13 +12,19 @@ This project uses Safaricom Daraja sandbox credentials only. Never put live keys
    ```
 
 3. Edit `.env` locally and fill `MPESA_CONSUMER_KEY`, `MPESA_CONSUMER_SECRET`, and `MPESA_PASSKEY`. Keep the sandbox shortcode `174379` unless your sandbox app specifies otherwise.
-4. Set `MPESA_CALLBACK_TOKEN` to a long random value. Put that exact value at the end of `MPESA_CALLBACK_URL`, for example `https://your-public-host/payments/callback/your-long-random-value/`.
+4. Set `MPESA_CALLBACK_TOKEN` to a long random value. `MPESA_CALLBACK_URL` is not issued by Daraja; build it from your public HTTPS site address and this app's callback route, using the same token, for example `https://your-public-host/payments/callback/your-long-random-value/`.
 
 The `.env` file is listed in `.gitignore` and should not be committed.
 
 ## Make the callback reachable
 
-Safaricom cannot call a `localhost` URL. For local testing, expose port `8001` using a public HTTPS tunnel such as ngrok, then set `MPESA_CALLBACK_URL` to the tunnel's HTTPS address plus `/payments/callback/<same-token>/`. Keep the development server and tunnel running while testing.
+Safaricom cannot call a `localhost` URL. For local testing:
+
+1. Start Django on port `8000` with `python manage.py runserver 127.0.0.1:8000`.
+2. In another terminal, start an HTTPS tunnel to that port with `ngrok http 8000`.
+3. Use the public HTTPS forwarding address shown by ngrok as the host in `MPESA_CALLBACK_URL`, followed by `/payments/callback/<same-token>/`. For example, if ngrok shows `https://example.ngrok-free.app`, use `https://example.ngrok-free.app/payments/callback/<same-token>/`.
+
+The token in the URL path must exactly match `MPESA_CALLBACK_TOKEN`. Keep the development server and tunnel running while testing.
 
 Restart Django after editing `.env`. Open a service, select a future date and time, submit the booking, then use **Pay deposit**. The sandbox prompt should arrive on the sandbox test phone. The customer enters their PIN only in the M-Pesa prompt.
 
