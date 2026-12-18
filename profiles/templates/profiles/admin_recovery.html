@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Temporary admin password recovery</title>
+</head>
+<body>
+    <main>
+        {% if success %}
+            <h1>Password updated</h1>
+            <p>Your admin password has been reset. Remove the recovery settings from Render and redeploy now.</p>
+            <p><a href="/admin/">Go to admin login</a></p>
+        {% else %}
+            <h1>Temporary admin password recovery</h1>
+            <p>This page is only for the configured administrator. Disable recovery in Render immediately after use.</p>
+            <form method="post">
+                {% csrf_token %}
+                {{ form.as_p }}
+                <button type="submit">Reset password</button>
+            </form>
+        {% endif %}
+    </main>
+</body>
+</html>

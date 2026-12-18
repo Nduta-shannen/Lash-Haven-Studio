@@ -35,6 +35,10 @@ Set these in the Render Web Service's Environment page. Do not commit values to 
 
 After the first deploy, use Render Shell to run `python manage.py migrate`, then create an administrator with `python manage.py createsuperuser`. Confirm the site and admin work over HTTPS before testing the Daraja sandbox callback.
 
+### Temporary admin password recovery when Shell is unavailable
+
+Set `ADMIN_RECOVERY_USERNAME` to the existing Django superuser's username and `ADMIN_RECOVERY_TOKEN` to a long, unique random value in the web service's Environment settings, then deploy. Generate a token locally with `python -c "import secrets; print(secrets.token_urlsafe(48))"`; do not share or commit it. Open `https://<your-render-hostname>/admin-recovery/`, enter that token and a new password, and submit over HTTPS. The page only works while both environment variables are set and only targets that configured superuser. After a successful reset, immediately remove both variables and redeploy; the recovery page will then return 404. Never put the recovery token or password in GitHub or share them.
+
 ## Uploaded lash photos
 
 The existing uploads are in the local `media/` directory, which is intentionally excluded from Git. Render's ordinary service filesystem is ephemeral, so uploaded photos will not reliably survive deploys and existing local photos are not copied automatically. Before using the hosted gallery/catalog with real customer traffic, configure persistent object storage (for example Cloudinary or an S3-compatible service) and upload the lash photos there. Do not assume the local `media/` folder is backed up by Git.

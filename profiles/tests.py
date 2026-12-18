@@ -14,6 +14,57 @@ from .models import Appointment, AppointmentSlot, GalleryImage, OfflinePayment, 
 from .mpesa import DarajaUncertainError
 
 
+class AdminRecoveryViewTest(TestCase):
+
+    def setUp(self):
+        self.user = get_user_model().objects.create_superuser(
+            username='studio-admin',
+            email='admin@example.com',
+            password='old-password',
+        )
+        self.url = reverse('admin_recovery')
+
+    @override_settings(ADMIN_RECOVERY_TOKEN='', ADMIN_RECOVERY_USERNAME='studio-admin')
+    def test_recovery_page_is_disabled_without_token(self):
+        response = self.client.get(self.url)
+
+        self.assertEqual(response.status_code, 404)
+
+    @override_settings(
+        ADMIN_RECOVERY_TOKEN='test-recovery-token-that-is-private',
+        ADMIN_RECOVERY_USERNAME='studio-admin',
+    )
+    def test_valid_recovery_token_resets_configured_superuser_password(self):
+        response = self.client.post(self.url, {
+            'recovery_token': 'test-recovery-token-that-is-private',
+            'new_password': 'New-Private-Password-984!',
+            'confirm_password': 'New-Private-Password-984!',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'Password updated')
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('New-Private-Password-984!'))
+
+        second_response = self.client.get(self.url)
+        self.assertEqual(second_response.status_code, 404)
+
+    @override_settings(
+        ADMIN_RECOVERY_TOKEN='test-recovery-token-that-is-private',
+        ADMIN_RECOVERY_USERNAME='studio-admin',
+    )
+    def test_invalid_recovery_token_does_not_change_password(self):
+        response = self.client.post(self.url, {
+            'recovery_token': 'incorrect-token',
+            'new_password': 'New-Private-Password-984!',
+            'confirm_password': 'New-Private-Password-984!',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        self.user.refresh_from_db()
+        self.assertTrue(self.user.check_password('old-password'))
+
+
 class ProfileModelTest(TestCase):
 
     def setUp(self):
