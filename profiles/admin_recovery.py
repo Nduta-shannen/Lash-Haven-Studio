@@ -32,13 +32,8 @@ def recover_admin_password(request):
     if Session.objects.filter(session_key=marker_key).exists():
         raise Http404
 
-    user = get_user_model().objects.filter(
-        username=username,
-        is_staff=True,
-    ).first()
-    if user is None:
-        raise Http404
-
+    user_model = get_user_model()
+    user = user_model.objects.filter(username=username).first()
     form = AdminRecoveryForm(user, request.POST or None)
     if request.method == 'POST':
         submitted_token = form.data.get('recovery_token', '')
@@ -52,8 +47,23 @@ def recover_admin_password(request):
                         session_data='',
                         expire_date=timezone.now() + timedelta(days=3650),
                     )
-                    user.set_password(form.cleaned_data['new_password'])
-                    user.save(update_fields=['password'])
+                    if user is None:
+                        user_model.objects.create_superuser(
+                            username=username,
+                            email='',
+                            password=form.cleaned_data['new_password'],
+                        )
+                    else:
+                        if not user.is_active:
+                            raise Http404
+                        user.is_staff = True
+                        user.is_superuser = True
+                        user.set_password(form.cleaned_data['new_password'])
+                        user.save(update_fields=[
+                            'is_staff',
+                            'is_superuser',
+                            'password',
+                        ])
             except IntegrityError:
                 raise Http404
             return render(

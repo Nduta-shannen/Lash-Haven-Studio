@@ -43,7 +43,7 @@ class AdminRecoveryViewTest(TestCase):
         })
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'Password updated')
+        self.assertContains(response, 'Admin access updated')
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password('New-Private-Password-984!'))
 
@@ -64,6 +64,25 @@ class AdminRecoveryViewTest(TestCase):
         self.assertEqual(response.status_code, 200)
         self.user.refresh_from_db()
         self.assertTrue(self.user.check_password('old-password'))
+
+    @override_settings(
+        ADMIN_RECOVERY_TOKEN='test-recovery-token-that-is-private',
+        ADMIN_RECOVERY_USERNAME='studio-admin',
+    )
+    def test_valid_recovery_token_creates_superuser_when_account_is_missing(self):
+        self.user.delete()
+
+        response = self.client.post(self.url, {
+            'recovery_token': 'test-recovery-token-that-is-private',
+            'new_password': 'New-Private-Password-984!',
+            'confirm_password': 'New-Private-Password-984!',
+        })
+
+        self.assertEqual(response.status_code, 200)
+        user = get_user_model().objects.get(username='studio-admin')
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_superuser)
+        self.assertTrue(user.check_password('New-Private-Password-984!'))
 
 
 class ProfileModelTest(TestCase):
