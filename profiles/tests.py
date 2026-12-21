@@ -17,10 +17,11 @@ from .mpesa import DarajaUncertainError
 class AdminRecoveryViewTest(TestCase):
 
     def setUp(self):
-        self.user = get_user_model().objects.create_superuser(
+        self.user = get_user_model().objects.create_user(
             username='studio-admin',
             email='admin@example.com',
             password='old-password',
+            is_staff=True,
         )
         self.url = reverse('admin_recovery')
 

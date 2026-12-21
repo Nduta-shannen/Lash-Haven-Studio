@@ -37,7 +37,7 @@ After the first deploy, use Render Shell to run `python manage.py migrate`, then
 
 ### Temporary admin password recovery when Shell is unavailable
 
-Set `ADMIN_RECOVERY_USERNAME` to the existing Django superuser's username and `ADMIN_RECOVERY_TOKEN` to a long, unique random value in the web service's Environment settings, then deploy. Generate a token locally with `python -c "import secrets; print(secrets.token_urlsafe(48))"`; do not share or commit it. Open `https://<your-render-hostname>/admin-recovery/`, enter that token and a new password, and submit over HTTPS. The page only works while both environment variables are set and only targets that configured superuser. After a successful reset, immediately remove both variables and redeploy; the recovery page will then return 404. Never put the recovery token or password in GitHub or share them.
+Set `ADMIN_RECOVERY_USERNAME` to the exact username of the existing Django staff account and `ADMIN_RECOVERY_TOKEN` to a long, unique random value in the web service's Environment settings, then deploy. Generate a token locally with `python -c "import secrets; print(secrets.token_urlsafe(48))"`; do not share or commit it. Open `https://<your-render-hostname>/admin-recovery/`, enter that token and a new password, and submit over HTTPS. The page only works while both environment variables are set and only targets that configured staff account. After a successful reset, immediately remove both variables and redeploy; the recovery page will then return 404. Never put the recovery token or password in GitHub or share them.
 
 ## Uploaded lash photos
 

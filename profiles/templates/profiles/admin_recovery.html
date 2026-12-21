@@ -14,7 +14,7 @@
             <p><a href="/admin/">Go to admin login</a></p>
         {% else %}
             <h1>Temporary admin password recovery</h1>
-            <p>This page is only for the configured administrator. Disable recovery in Render immediately after use.</p>
+            <p>This page is only for the configured admin account. Disable recovery in Render immediately after use.</p>
             <form method="post">
                 {% csrf_token %}
                 {{ form.as_p }}

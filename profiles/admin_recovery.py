@@ -34,7 +34,7 @@ def recover_admin_password(request):
 
     user = get_user_model().objects.filter(
         username=username,
-        is_superuser=True,
+        is_staff=True,
     ).first()
     if user is None:
         raise Http404
