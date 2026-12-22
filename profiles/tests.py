@@ -38,17 +38,16 @@ class ExceptionLoggingMiddlewareTest(TestCase):
 
 class ServiceAdminImageLoggingTest(TestCase):
 
-    def test_service_save_failure_is_logged_and_reraised(self):
+    def test_service_admin_form_failure_is_logged_and_reraised(self):
         model_admin = ServiceAdmin(Service, admin.site)
         request = RequestFactory().post('/admin/profiles/service/add/')
-        service = Service(name='Classic lashes')
 
-        with patch('django.contrib.admin.ModelAdmin.save_model', side_effect=RuntimeError('storage unavailable')):
+        with patch('django.contrib.admin.ModelAdmin.changeform_view', side_effect=RuntimeError('storage unavailable')):
             with self.assertLogs('django.request', level='ERROR') as captured:
                 with self.assertRaisesRegex(RuntimeError, 'storage unavailable'):
-                    model_admin.save_model(request, service, None, False)
+                    model_admin.changeform_view(request)
 
-        self.assertIn('Failed to save service or upload its image', captured.output[0])
+        self.assertIn('Unhandled exception in service admin form', captured.output[0])
 
 
 class AdminRecoveryViewTest(TestCase):

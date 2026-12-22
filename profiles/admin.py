@@ -24,11 +24,11 @@ class ServiceAdmin(admin.ModelAdmin):
     search_fields = ('name', 'description')
     list_filter = ('is_active',)
 
-    def save_model(self, request, obj, form, change):
+    def changeform_view(self, request, object_id=None, form_url='', extra_context=None):
         try:
-            super().save_model(request, obj, form, change)
+            return super().changeform_view(request, object_id, form_url, extra_context)
         except Exception:
-            logger.exception('Failed to save service or upload its image')
+            logger.exception('Unhandled exception in service admin form')
             raise
 
 
