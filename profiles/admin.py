@@ -1,5 +1,10 @@
+import logging
+
 from django.contrib import admin
 from .models import Appointment, AppointmentSlot, GalleryImage, OfflinePayment, Payment, Profile, Service, SocialLink, Testimonial
+
+
+logger = logging.getLogger('django.request')
 
 
 @admin.register(Profile)
@@ -18,6 +23,13 @@ class ServiceAdmin(admin.ModelAdmin):
     list_editable = ('price', 'price_is_sample', 'is_active', 'display_order')
     search_fields = ('name', 'description')
     list_filter = ('is_active',)
+
+    def save_model(self, request, obj, form, change):
+        try:
+            super().save_model(request, obj, form, change)
+        except Exception:
+            logger.exception('Failed to save service or upload its image')
+            raise
 
 
 @admin.register(GalleryImage)

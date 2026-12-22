@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.contrib import admin
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
 from django.db import IntegrityError, transaction
@@ -10,6 +11,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.test import RequestFactory
 from .availability import get_available_slots
+from .admin import ServiceAdmin
 from .deposits import calculate_deposit
 from .models import Appointment, AppointmentSlot, GalleryImage, OfflinePayment, Payment, Profile, Service, SocialLink, Testimonial
 from .mpesa import DarajaUncertainError
@@ -32,6 +34,21 @@ class ExceptionLoggingMiddlewareTest(TestCase):
         self.assertIsNone(response)
         self.assertTrue(any('Unhandled exception for POST' in line for line in captured.output))
         self.assertFalse(any('must-not-be-logged' in line for line in captured.output))
+
+
+class ServiceAdminImageLoggingTest(TestCase):
+
+    def test_service_save_failure_is_logged_and_reraised(self):
+        model_admin = ServiceAdmin(Service, admin.site)
+        request = RequestFactory().post('/admin/profiles/service/add/')
+        service = Service(name='Classic lashes')
+
+        with patch('django.contrib.admin.ModelAdmin.save_model', side_effect=RuntimeError('storage unavailable')):
+            with self.assertLogs('django.request', level='ERROR') as captured:
+                with self.assertRaisesRegex(RuntimeError, 'storage unavailable'):
+                    model_admin.save_model(request, service, None, False)
+
+        self.assertIn('Failed to save service or upload its image', captured.output[0])
 
 
 class AdminRecoveryViewTest(TestCase):
