@@ -8,10 +8,30 @@ from django.test import TestCase, override_settings
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
+from django.test import RequestFactory
 from .availability import get_available_slots
 from .deposits import calculate_deposit
 from .models import Appointment, AppointmentSlot, GalleryImage, OfflinePayment, Payment, Profile, Service, SocialLink, Testimonial
 from .mpesa import DarajaUncertainError
+from .middleware import ExceptionLoggingMiddleware
+
+
+class ExceptionLoggingMiddlewareTest(TestCase):
+
+    def test_logs_unhandled_exception_without_request_payload(self):
+        request = RequestFactory().post(
+            '/admin/profiles/service/1/change/',
+            {'api_secret': 'must-not-be-logged'},
+        )
+        exception = RuntimeError('Cloudinary upload failed')
+
+        with self.assertLogs('django.request', level='ERROR') as captured:
+            middleware = ExceptionLoggingMiddleware(lambda current_request: None)
+            response = middleware.process_exception(request, exception)
+
+        self.assertIsNone(response)
+        self.assertTrue(any('Unhandled exception for POST' in line for line in captured.output))
+        self.assertFalse(any('must-not-be-logged' in line for line in captured.output))
 
 
 class AdminRecoveryViewTest(TestCase):
